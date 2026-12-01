@@ -518,6 +518,7 @@ function mapearDoApi_(row) {
     out[chave] = row[campo] || '';
   });
   out["Chave"] = out["DT CODIGO"];
+  out["_codigo_mes_ref"] = row.codigo_mes_ref || '';
   return out;
 }
 
@@ -1268,13 +1269,23 @@ function paintCardsOnly(key) {
 
 /* ── Geração e validação do DT CODIGO ── */
 
-function gerarProximoCodigo(tabKey) {
+function mesAtualLocal_() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+// Generalização de gerarProximoCodigo pra aceitar qualquer mês ('YYYY-MM')
+// — usada pela prévia ao vivo quando a Data da Coleta aponta pra outro mês
+// (ver atualizarPreviaCodigoMobile_ em abrirModalCard/renderForm). O
+// backend aplica a mesma regra de verdade ao salvar (kanbanService.js);
+// isso aqui é só a prévia.
+function gerarCodigoParaMes(tabKey, anoMes) {
   var aba  = ABAS_CONFIG.find(function(a) { return a.key === tabKey; });
   var pfx  = aba ? aba.pfx : 'X';
-  var now  = new Date();
-  var ano  = String(now.getFullYear()).slice(-2);       // "26"
-  var mes  = String(now.getMonth() + 1);               // "6" (sem zero à esquerda)
-  var prefixoMes = pfx + ano + mes;                    // ex: "S266"
+  var partes = anoMes.split('-');
+  var ano = partes[0].slice(-2);                 // "26"
+  var mes = String(parseInt(partes[1], 10));     // "6" (sem zero à esquerda)
+  var prefixoMes = pfx + ano + mes;              // ex: "S266"
 
   // Pega TODOS os cards de TODAS as abas carregadas para garantir unicidade global
   var todosCodigos = [];
@@ -1285,7 +1296,7 @@ function gerarProximoCodigo(tabKey) {
     });
   });
 
-  // Filtra apenas os que têm o prefixo do mês atual (ex: "S266")
+  // Filtra apenas os que têm o prefixo do mês alvo (ex: "S266")
   var numeros = todosCodigos
     .filter(function(cod) { return cod.startsWith(prefixoMes); })
     .map(function(cod) {
@@ -1303,6 +1314,9 @@ function gerarProximoCodigo(tabKey) {
   }
 
   return candidato;
+}
+function gerarProximoCodigo(tabKey) {
+  return gerarCodigoParaMes(tabKey, mesAtualLocal_());
 }
 
 function verificarDuplicidade(codigo, codigoOriginal) {
@@ -1551,6 +1565,32 @@ function renderModalBody(data) {
   attachDiv.id = 'attach-container';
   body.appendChild(attachDiv);
   renderAttachments();
+
+  // ── Prévia ao vivo do código quando a Data da Coleta aponta pra outro
+  // mês (card novo, ou card existente ainda em OPERACIONAL — depois que
+  // sai dessa coluna o código fica travado, mesma regra do backend) ──
+  (function() {
+    var codigoOriginal = codigoAtual;
+    var mesOriginal = editCard ? (data['_codigo_mes_ref'] || mesAtualLocal_()) : mesAtualLocal_();
+    var ultimoSugerido = codigoOriginal;
+    function atualizarPreviaCodigoMobile_() {
+      var codEl = document.getElementById('cf-DT CODIGO');
+      var dcEl = document.getElementById('cf-DATA DA COLETA');
+      var statusEl = document.getElementById('cf-Status');
+      if (!codEl || !dcEl) return;
+      if (codEl.value !== ultimoSugerido) return; // usuário já editou o código na mão (só possível ao criar)
+      var statusLive = statusEl ? statusEl.value : 'OPERACIONAL';
+      if (statusLive !== 'OPERACIONAL') return; // travado fora de Operacional (mesma regra do backend)
+      var mesAlvo = dcEl.value ? dcEl.value.slice(0, 7) : mesOriginal;
+      var alvo = mesAlvo === mesOriginal ? codigoOriginal : gerarCodigoParaMes(currentTab, mesAlvo);
+      if (alvo === codEl.value) return;
+      codEl.value = alvo;
+      ultimoSugerido = alvo;
+      if (!editCard) verificarDuplicidade(alvo, '');
+    }
+    var dcEl0 = document.getElementById('cf-DATA DA COLETA');
+    if (dcEl0) dcEl0.addEventListener('change', atualizarPreviaCodigoMobile_);
+  })();
 }
 
 // ── Importar dados de um card existente (mesmo recurso do desktop) ──
