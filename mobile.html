@@ -1066,6 +1066,7 @@ function buildCotacaoSubnav(){
 
 function switchTab(key) {
   currentTab = key;
+  atualizarVisibilidadeAssistente_(key);
   document.querySelectorAll('.nav-item').forEach(function(el) {
     el.classList.toggle('active', el.id === 'nav-' + key);
   });
@@ -1855,14 +1856,25 @@ function escHtml(s) {
    desktop, nada mudou aí.
 ══════════════════════════════ */
 var FERRAMENTAS_ASSISTENTE = ['cotacao','faturamento','financeiro','kanban_pin','kanban_inf','kanban_bar','kanban_gon'];
+// Telas em que a bolha do Manuel atrapalha o próprio conteúdo (ex: campo
+// de enviar mensagem do WhatsApp Operacional) — mesma ideia do
+// TOOLS[key].asstOculto do desktop (Indicadores TV), só que aqui
+// reavaliada a cada troca de aba em vez de uma lista fixa de tool.
+var FERRAMENTAS_ASST_OCULTO = ['whatsapp_operacional'];
 var asstHistorico = [];
 var asstAguardando = false;
 var asstArquivoPendente = null; // {file, nome, mimeType}
 
 function inicializarAssistente(perms) {
-  var pode = Array.isArray(perms) && perms.some(function(p){ return FERRAMENTAS_ASSISTENTE.indexOf(p) !== -1; });
+  atualizarVisibilidadeAssistente_(currentTab);
+}
+
+function atualizarVisibilidadeAssistente_(key) {
   var bolha = document.getElementById('asst-bubble');
-  if (bolha) bolha.style.display = pode ? 'flex' : 'none';
+  if (!bolha) return;
+  if (FERRAMENTAS_ASST_OCULTO.indexOf(key) !== -1) { bolha.style.display = 'none'; return; }
+  var pode = Array.isArray(allowedKeys) && allowedKeys.some(function(p){ return FERRAMENTAS_ASSISTENTE.indexOf(p) !== -1; });
+  bolha.style.display = pode ? 'flex' : 'none';
 }
 
 function toggleAssistente() {
