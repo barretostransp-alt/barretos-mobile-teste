@@ -1373,7 +1373,7 @@ function abrirNovo() {
   document.getElementById('modal-card').classList.add('open');
 }
 
-function abrirEdicao(card, key) {
+async function abrirEdicao(card, key) {
   editCard = {card:card, key:key};
   cardAttachments = [];
   document.getElementById('modal-title').textContent = card['DT CODIGO'] || 'Editar Card';
@@ -1382,6 +1382,25 @@ function abrirEdicao(card, key) {
   document.getElementById('modal-card').classList.add('open');
   // Carrega anexos do Drive
   carregarAnexos(card['DT CODIGO']);
+
+  // Rebusca o card direto no servidor — a lista em rawCards pode estar
+  // desatualizada (outra pessoa editou pelo desktop enquanto essa aba
+  // ficou aberta) e salvar em cima dela reenviaria os campos antigos por
+  // cima dos novos. Se der certo, re-renderiza com o dado fresco; se
+  // falhar (sem conexão), fica com o que já tinha mostrado.
+  var aba = ABAS_CONFIG.find(function(a) { return a.key === key; });
+  if (!aba) return;
+  try {
+    var r = await apiFetch(API_BASE + '/kanban/' + encodeURIComponent(aba.aba) + '/' + encodeURIComponent(card['DT CODIGO']));
+    if (r.ok) {
+      var fresh = mapearDoApi_(await r.json());
+      var focoAtivo = document.activeElement && document.getElementById('modal-body').contains(document.activeElement);
+      if (editCard && editCard.card === card && !focoAtivo) {
+        editCard = {card:fresh, key:key};
+        renderModalBody(fresh);
+      }
+    }
+  } catch (e) {}
 }
 
 function renderModalBody(data) {
