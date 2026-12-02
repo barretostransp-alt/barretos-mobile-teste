@@ -951,7 +951,8 @@ function getNavSections() {
       { key: 'inicio', label: 'Início', icon: 'ti-home', always: true }
     ]},
     { section: 'Geral', items: [
-      { key: 'calendario', label: 'Calendário', icon: 'ti-calendar', always: true }
+      { key: 'calendario', label: 'Calendário', icon: 'ti-calendar', always: true },
+      { key: 'whatsapp_operacional', label: 'WhatsApp Operacional', icon: 'ti-brand-whatsapp' }
     ]},
     { section: 'Comercial', items: [
       { key: 'cotacao', label: 'Cotação', icon: 'ti-calculator' }
@@ -1099,6 +1100,13 @@ function switchTab(key) {
     _cotacaoSubTab = 'calc';
     document.getElementById('content').innerHTML =
       '<iframe src="cotacao_comercial.html" style="width:100%;flex:1;border:none;height:100%" allow="clipboard-write" onload="onFrameLoadMobile(this)"></iframe>';
+  } else if (key === 'whatsapp_operacional') {
+    document.documentElement.style.setProperty('--accent', '#F5B800');
+    document.getElementById('top-title').textContent = 'WhatsApp Operacional';
+    document.getElementById('top-sub').textContent = 'conversas com motorista';
+    document.getElementById('fab').style.display = 'none';
+    document.getElementById('content').innerHTML =
+      '<iframe src="whatsapp_operacional.html" style="width:100%;flex:1;border:none;height:100%" allow="clipboard-write;microphone" onload="onFrameLoadMobile(this)"></iframe>';
   } else if (key === 'financeiro') {
     document.documentElement.style.setProperty('--accent', '#F5B800');
     document.getElementById('top-title').textContent = 'Financeiro';
