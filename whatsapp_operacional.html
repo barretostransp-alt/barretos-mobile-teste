@@ -127,10 +127,7 @@ select.form-input option{background:var(--surface2);color:var(--txt)}
 .msg-in{align-self:flex-start;background:var(--surface2);border:1px solid var(--border)}
 .msg-out{align-self:flex-end;background:var(--gold-dim);border:1px solid var(--gold-border)}
 .msg-out .msg-autor{color:var(--gold)}
-.msg-autor{font-size:10px;font-weight:700;color:var(--txt-dim);margin-bottom:3px;display:flex;align-items:center;gap:5px}
-.msg-del-btn{background:none;border:none;padding:0;cursor:pointer;color:inherit;opacity:.55;display:inline-flex;align-items:center}
-.msg-del-btn:hover{opacity:1;color:var(--red)}
-.msg-apagada{font-style:italic;color:var(--txt-dim);font-size:12.5px;display:flex;align-items:center;gap:4px}
+.msg-autor{font-size:10px;font-weight:700;color:var(--txt-dim);margin-bottom:3px}
 .msg-media img{max-width:200px;max-width:min(200px,60vw);border-radius:7px;display:block;margin-top:4px}
 .msg-media a{font-size:12px;color:var(--blue);display:flex;align-items:center;gap:4px;margin-top:4px}
 .msg-chk{margin-top:2px;flex-shrink:0;display:none;width:18px;height:18px}
@@ -669,27 +666,12 @@ function renderChat() {
         media = '<div class="msg-media"><a href="' + m.url + '" target="_blank" rel="noopener"><i class="ti ti-file"></i> ' + (m.nome_arquivo || 'arquivo') + '</a></div>';
       }
     }
-    var apagada = !!m.apagada_em;
-    var podeApagar = m.direcao === 'out' && !apagada;
-    var btnApagar = podeApagar ? '<button class="msg-del-btn" onclick="apagarMensagemClique(\'' + m.id + '\')" title="Apagar para todos"><i class="ti ti-trash" style="font-size:11px"></i></button>' : '';
-    var autor = m.direcao === 'out' ? '<div class="msg-autor"><span>' + (m.usuario ? m.usuario.nome : 'Você') + '</span>' + btnApagar + '</div>' : '';
-    var conteudo = apagada
-      ? '<div class="msg-apagada"><i class="ti ti-ban" style="font-size:11px"></i> Mensagem apagada</div>'
-      : (m.texto ? '<div>' + m.texto + '</div>' : '') + media;
+    var autor = m.direcao === 'out' ? '<div class="msg-autor">' + (m.usuario ? m.usuario.nome : 'Você') + '</div>' : '';
     return '<div class="msg ' + (m.direcao === 'out' ? 'msg-out' : 'msg-in') + '">' + chk +
-      '<div>' + autor + conteudo + '</div></div>';
+      '<div>' + autor + (m.texto ? '<div>' + m.texto + '</div>' : '') + media + '</div></div>';
   }).join('');
   corpo.scrollTop = corpo.scrollHeight;
   atualizarActionBar();
-}
-
-async function apagarMensagemClique(id) {
-  if (!confirm('Apagar esta mensagem para todos?\n\nO conteúdo some da conversa aqui no sistema (pra toda a equipe), mas isso não desfaz a entrega já feita no WhatsApp do motorista — a Meta não permite recall de mensagem.')) return;
-  try {
-    var r = await apiFetch(API_WA + '/mensagens/' + id, { method: 'DELETE' });
-    if (!r.ok) { var j = await r.json().catch(function(){ return {}; }); alert('Erro ao apagar: ' + (j.error || '')); return; }
-    if (conversaAtual) await selecionarConversa(conversaAtual.id);
-  } catch (e) { alert('Erro de conexão ao apagar mensagem.'); }
 }
 
 function toggleModoSelecao() {
