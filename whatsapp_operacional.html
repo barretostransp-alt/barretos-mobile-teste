@@ -284,6 +284,12 @@ body.tema-claro .setor-card{background:#FFFFFF!important;border-color:#E2E8F0!im
       <div class="modal-title">Mais ações</div>
       <button class="modal-close" onclick="document.getElementById('modal-menu-acoes').classList.remove('open')">×</button>
     </div>
+    <div class="chat-menu-item" id="menu-pedir-rota" onclick="document.getElementById('modal-menu-acoes').classList.remove('open');enviarTemplatePreAprovado_('atualizacao_rota')">
+      <i class="ti ti-route"></i> Pedir atualização de rota
+    </div>
+    <div class="chat-menu-item" id="menu-cobrar-rota" onclick="document.getElementById('modal-menu-acoes').classList.remove('open');enviarTemplatePreAprovado_('cobranca_rota')">
+      <i class="ti ti-bell-ringing"></i> Cobrar atualização de rota
+    </div>
     <div class="chat-menu-item" onclick="document.getElementById('modal-menu-acoes').classList.remove('open');toggleModoSelecao()">
       <i class="ti ti-checkbox"></i> Selecionar anexos
     </div>
@@ -577,6 +583,8 @@ async function selecionarConversa(id) {
   document.getElementById('chat-nome').textContent = conversaAtual.nome_contato || conversaAtual.telefone;
   document.getElementById('chat-sub').textContent = conversaAtual.telefone + (conversaAtual.card ? ' · Card ' + conversaAtual.card.codigo : ' · Sem card vinculado') + (encerrada ? ' · Encerrada' : '');
   document.getElementById('menu-finalizar-conversa').style.display = encerrada ? 'none' : '';
+  document.getElementById('menu-pedir-rota').style.display = encerrada ? 'none' : '';
+  document.getElementById('menu-cobrar-rota').style.display = encerrada ? 'none' : '';
   document.getElementById('chat-input-texto').disabled = encerrada;
   document.getElementById('btn-anexar-arquivo').disabled = encerrada;
   renderEtiquetaSelect();
@@ -745,6 +753,27 @@ async function enviarTexto() {
     input.value = '';
     adicionarMensagemLocal_(await r.json());
   } catch (e) { alert('Erro de conexão ao enviar mensagem.'); }
+}
+
+// Modelos pré-aprovados pela Meta — o único jeito de falar com o
+// motorista primeiro quando ele não responde há mais de 24h (a Cloud API
+// recusa texto livre nesse caso). Texto aqui só pra conferência antes de
+// mandar — o texto que efetivamente chega é o cadastrado no WhatsApp
+// Manager da Meta (ver TEMPLATES_WHATSAPP no backend).
+var TEMPLATES_WHATSAPP_FRONT = {
+  atualizacao_rota: "Olá! Aqui é a Barreto's Operacional. Poderia nos atualizar o status da sua rota atual?",
+  cobranca_rota: 'Olá! Ainda não recebemos retorno sobre o status da sua rota atual. Poderia nos atualizar, por favor?',
+};
+async function enviarTemplatePreAprovado_(chave) {
+  if (!conversaAtual) return;
+  if (!confirm('Mandar "' + TEMPLATES_WHATSAPP_FRONT[chave] + '" pro motorista?')) return;
+  try {
+    var r = await apiFetch(API_WA + '/conversas/' + conversaAtual.id + '/template', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: chave }),
+    });
+    if (!r.ok) { var j = await r.json().catch(function(){ return {}; }); alert('Erro ao enviar: ' + (j.error || '')); return; }
+    adicionarMensagemLocal_(await r.json());
+  } catch (e) { alert('Erro de conexão ao enviar.'); }
 }
 
 /* ═══════════════════════════════════════
