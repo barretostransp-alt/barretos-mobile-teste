@@ -804,6 +804,14 @@ body.tema-claro .tbl thead tr{background:#F8FAFC!important;}
         <input class="form-input" id="v-crlv" placeholder="https://drive.google.com/...">
       </div>
       <div class="form-group" style="grid-column:1/-1">
+        <label class="form-label">CRLV anexado (arquivo)</label>
+        <div id="v-crlv-anexo-status" style="font-size:11px;color:var(--txt-dim);margin-bottom:6px">—</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="file" id="v-crlv-anexo-input" accept="application/pdf,image/*" style="font-size:11px;flex:1">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="anexarCRLVVeiculo()"><i class="ti ti-paperclip" style="font-size:12px"></i> Anexar</button>
+        </div>
+      </div>
+      <div class="form-group" style="grid-column:1/-1">
         <label class="form-label">Observações</label>
         <textarea class="form-input" id="v-obs" rows="2" placeholder="Observações sobre o veículo"></textarea>
       </div>
@@ -1263,6 +1271,7 @@ function openAddModal() {
       document.getElementById('modal-veiculo-title').innerHTML='<i class="ti ti-car" style="color:var(--gold);margin-right:6px"></i>Cadastrar Veículo';
       document.getElementById('modal-veiculo').querySelectorAll('input,textarea,select').forEach(el=>{ if(el.type!=='submit') el.value=''; });
       document.getElementById('v-status').value='Ativo';
+      document.getElementById('v-crlv-anexo-status').textContent='—';
     }
     if(currentView==='multas'){
       editingMulta=null;
@@ -2170,7 +2179,49 @@ function openEditVeiculo(v) {
   document.getElementById('v-vinculada').value   = v['Placa Vinculada']||'';
   document.getElementById('v-crlv').value        = v['CRLV']||'';
   document.getElementById('v-obs').value         = v['Observacoes']||'';
+  carregarCRLVAnexoVeiculo_(v['Placa']||'');
   document.getElementById('modal-veiculo').classList.add('open');
+}
+
+// CRLV anexado de verdade (PDF/foto) — reaproveita o mesmo Storage genérico
+// de anexos do Kanban (ver anexosStorageService.js), só com uma "pasta"
+// própria por placa (prefixo "veiculo-") pra nunca colidir com código de
+// card. Fica disponível pra consulta futura sem depender de link do Drive.
+async function carregarCRLVAnexoVeiculo_(placa) {
+  const statusEl = document.getElementById('v-crlv-anexo-status');
+  if (!placa) { statusEl.textContent = '—'; return; }
+  statusEl.textContent = 'Carregando…';
+  try {
+    const r = await apiFetch(`${API_BASE}/kanban/anexos?codigo=${encodeURIComponent('veiculo-' + placa)}`);
+    const j = await r.json();
+    const anexos = j.anexos || [];
+    statusEl.innerHTML = anexos.length
+      ? anexos.map(a => `<a href="${a.url}" target="_blank" rel="noopener">📄 ${a.nome}</a>`).join(' &nbsp;·&nbsp; ')
+      : '<span style="color:var(--txt-dim)">Nenhum CRLV anexado ainda.</span>';
+  } catch (e) {
+    statusEl.textContent = 'Não foi possível carregar.';
+  }
+}
+async function anexarCRLVVeiculo() {
+  const placa = (document.getElementById('v-placa').value || '').toUpperCase().trim();
+  if (!placa) { alert('Preencha a placa antes de anexar o CRLV.'); return; }
+  const input = document.getElementById('v-crlv-anexo-input');
+  const file = input.files && input.files[0];
+  if (!file) { alert('Escolha um arquivo.'); return; }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const base64 = reader.result.split(',')[1];
+    try {
+      const r = await apiFetch(`${API_BASE}/kanban/anexos`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: 'veiculo-' + placa, nome: file.name, data: base64, mimeType: file.type }),
+      });
+      if (!r.ok) { alert('Erro ao anexar o CRLV.'); return; }
+      input.value = '';
+      await carregarCRLVAnexoVeiculo_(placa);
+    } catch (e) { alert('Erro de conexão ao anexar.'); }
+  };
+  reader.readAsDataURL(file);
 }
 let editingMotorista=null;
 async function saveMotorista() {
