@@ -300,6 +300,9 @@ body.tema-claro .setor-card{background:#FFFFFF!important;border-color:#E2E8F0!im
     <div class="chat-menu-item" onclick="document.getElementById('modal-menu-acoes').classList.remove('open');toggleModoSelecao()">
       <i class="ti ti-checkbox"></i> Selecionar anexos
     </div>
+    <div class="chat-menu-item" onclick="document.getElementById('modal-menu-acoes').classList.remove('open');abrirModalVincularCard()">
+      <i class="ti ti-link"></i> Vincular card
+    </div>
     <div class="chat-menu-item" onclick="document.getElementById('modal-menu-acoes').classList.remove('open');abrirModalTransferir()">
       <i class="ti ti-arrow-forward-up"></i> Transferir conversa
     </div>
@@ -338,6 +341,21 @@ body.tema-claro .setor-card{background:#FFFFFF!important;border-color:#E2E8F0!im
     </div>
     <div style="font-size:12px;color:var(--txt-dim);margin-bottom:10px">Esse motorista está em mais de um card aberto — escolha pra qual vai esse envio.</div>
     <div id="ambiguidade-lista" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<!-- Modal: Vincular card manualmente -->
+<div id="modal-vincular-card" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="ti ti-link" style="color:var(--gold);margin-right:6px"></i>Vincular card manualmente</div>
+      <button class="modal-close" onclick="document.getElementById('modal-vincular-card').classList.remove('open')">×</button>
+    </div>
+    <div style="font-size:12px;color:var(--txt-dim);margin-bottom:10px">Busca por código, cliente ou motorista — útil quando o motorista mandou mensagem antes do card ser criado (aí o casamento automático por telefone não achou nada).</div>
+    <div class="form-group">
+      <input class="form-input" id="vincular-card-busca" placeholder="Digite o código, cliente ou motorista…" oninput="buscarCardsParaVincular_(this.value)" autocomplete="off">
+    </div>
+    <div id="vincular-card-lista" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto"></div>
   </div>
 </div>
 
@@ -1042,6 +1060,51 @@ async function abrirModalAmbiguidade(callback, candidatosJaCarregados) {
 function escolherCardAmbiguo(cardId) {
   document.getElementById('modal-ambiguidade').classList.remove('open');
   if (callbackPosResolucaoCard) callbackPosResolucaoCard(cardId);
+}
+
+/* ═══════════════════════════════════════
+   VINCULAR CARD MANUALMENTE (motorista chamou antes do card existir)
+════════════════════════════════════════ */
+var timerBuscaVincularCard_ = null;
+
+function abrirModalVincularCard() {
+  if (!conversaAtual) return;
+  document.getElementById('vincular-card-busca').value = '';
+  document.getElementById('vincular-card-lista').innerHTML = '<div class="tbl-empty">Digite pra buscar…</div>';
+  document.getElementById('modal-vincular-card').classList.add('open');
+  document.getElementById('vincular-card-busca').focus();
+}
+
+function buscarCardsParaVincular_(valor) {
+  clearTimeout(timerBuscaVincularCard_);
+  var termo = (valor || '').trim();
+  var lista = document.getElementById('vincular-card-lista');
+  if (!termo) { lista.innerHTML = '<div class="tbl-empty">Digite pra buscar…</div>'; return; }
+  timerBuscaVincularCard_ = setTimeout(async function(){
+    lista.innerHTML = '<div class="tbl-empty"><span class="spinner"></span> Buscando…</div>';
+    try {
+      var r = await apiFetch(API_WA + '/cards-busca?q=' + encodeURIComponent(termo));
+      var cards = r.ok ? await r.json() : [];
+      lista.innerHTML = cards.length ? cards.map(function(c){
+        return '<button class="btn btn-ghost btn-sm" style="justify-content:flex-start" onclick="escolherCardParaVincular(\'' + c.id + '\')">' +
+          '<strong>' + c.codigo + '</strong>&nbsp;—&nbsp;' + (c.cliente || '—') + '&nbsp;' + (c.motorista ? '· ' + c.motorista + '&nbsp;' : '') +
+          '<span class="badge badge-gray">' + c.status + '</span></button>';
+      }).join('') : '<div class="tbl-empty">Nenhum card em aberto encontrado.</div>';
+    } catch (e) { lista.innerHTML = '<div class="tbl-empty">Erro ao buscar.</div>'; }
+  }, 300);
+}
+
+async function escolherCardParaVincular(cardId) {
+  if (!conversaAtual) return;
+  try {
+    var r = await apiFetch(API_WA + '/conversas/' + conversaAtual.id + '/card', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cardId: cardId }),
+    });
+    if (!r.ok) { alert('Erro ao vincular o card.'); return; }
+    document.getElementById('modal-vincular-card').classList.remove('open');
+    await selecionarConversa(conversaAtual.id);
+  } catch (e) { alert('Erro de conexão ao vincular.'); }
 }
 
 /* ═══════════════════════════════════════
