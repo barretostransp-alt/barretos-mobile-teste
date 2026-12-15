@@ -2849,33 +2849,38 @@ async function gerarPDF(){
     return;
   }
 
-  /* Salvar no Sheets e obter número da cotação */
+  /* Salvar no Sheets e obter número da cotação — Diária/Estadia nunca entra
+     no histórico de cotações (não é uma venda de frete, é um ressarcimento
+     à parte), então pula o save inteiro e gera só o PDF. */
   const btn = document.getElementById('btn-pdf');
   const origLabel = btn.innerHTML;
-  btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span> Salvando…';
-  btn.style.pointerEvents = 'none';
+  let quoteNum = null;
+  if (modo !== 'diaria') {
+    btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span> Salvando…';
+    btn.style.pointerEvents = 'none';
 
-  const quoteNum = await saveToSheets();
-  currentQuoteNum = quoteNum;
+    quoteNum = await saveToSheets();
+    currentQuoteNum = quoteNum;
 
-  /* Recarrega histData silenciosamente para o alerta de rota ter dados atualizados */
-  if (quoteNum) {
-    apiFetch(API_BASE + '/cotacoes').then(r=>r.json()).then(rows=>{ if(Array.isArray(rows)) histData = rows.map(mapearCotacaoDoApi_); }).catch(()=>{});
-  }
-
-  btn.innerHTML = origLabel;
-  btn.style.pointerEvents = '';
-
-  /* Atualiza badge do número na tela */
-  if (quoteNum) {
-    let nb = document.getElementById('quote-num-banner');
-    if (!nb) {
-      nb = document.createElement('div');
-      nb.id = 'quote-num-banner';
-      nb.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 12px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.25);border-radius:7px;font-size:12px;color:var(--text-muted,#888);margin-bottom:8px';
-      document.getElementById('result-area').prepend(nb);
+    /* Recarrega histData silenciosamente para o alerta de rota ter dados atualizados */
+    if (quoteNum) {
+      apiFetch(API_BASE + '/cotacoes').then(r=>r.json()).then(rows=>{ if(Array.isArray(rows)) histData = rows.map(mapearCotacaoDoApi_); }).catch(()=>{});
     }
-    nb.innerHTML = `<i class="ti ti-hash" style="color:var(--gold)"></i> Cotação <strong style="color:var(--gold);font-size:14px">#${String(quoteNum).padStart(4,'0')}</strong> registrada na planilha`;
+
+    btn.innerHTML = origLabel;
+    btn.style.pointerEvents = '';
+
+    /* Atualiza badge do número na tela */
+    if (quoteNum) {
+      let nb = document.getElementById('quote-num-banner');
+      if (!nb) {
+        nb = document.createElement('div');
+        nb.id = 'quote-num-banner';
+        nb.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 12px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.25);border-radius:7px;font-size:12px;color:var(--text-muted,#888);margin-bottom:8px';
+        document.getElementById('result-area').prepend(nb);
+      }
+      nb.innerHTML = `<i class="ti ti-hash" style="color:var(--gold)"></i> Cotação <strong style="color:var(--gold);font-size:14px">#${String(quoteNum).padStart(4,'0')}</strong> registrada na planilha`;
+    }
   }
   const {jsPDF}=window.jspdf;
   const doc=new jsPDF('p','mm','a4');
