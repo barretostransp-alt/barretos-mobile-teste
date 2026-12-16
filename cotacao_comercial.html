@@ -506,7 +506,7 @@
     margin-bottom: 5px;
   }
 
-  select, input[type=number], input[type=text], textarea {
+  select, input[type=number], input[type=text], input[type=date], input[type=time], textarea {
     width: 100%;
     background: var(--charcoal-light);
     border: 1px solid var(--charcoal-border);
@@ -520,7 +520,7 @@
     appearance: none;
     -webkit-appearance: none;
   }
-  select:focus, input[type=number]:focus, input[type=text]:focus, textarea:focus {
+  select:focus, input[type=number]:focus, input[type=text]:focus, input[type=date]:focus, input[type=time]:focus, textarea:focus {
     border-color: var(--gold);
     box-shadow: 0 0 0 2px rgba(245,197,24,0.15);
   }
@@ -532,6 +532,8 @@
     padding-right: 28px;
   }
   input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
+  input[type=date], input[type=time] { color-scheme: dark; min-width: 0; }
+  body.tema-claro input[type=date], body.tema-claro input[type=time] { color-scheme: light; }
 
   /* ---- TOGGLE ---- */
   .toggle-wrap {
@@ -1330,18 +1332,22 @@ body.tema-claro .section-title,body.tema-claro .tab-label{color:#111827!importan
     <div id="sec-dia" style="display:none">
       <div class="field-grid">
         <div class="field">
-          <label class="lbl" for="dia-chegada-data">Chegada no local</label>
-          <div class="field-grid" style="gap:6px;margin-bottom:0">
-            <input type="date" id="dia-chegada-data">
-            <input type="time" id="dia-chegada-hora">
-          </div>
+          <label class="lbl" for="dia-chegada-data">Data chegada</label>
+          <input type="date" id="dia-chegada-data">
         </div>
         <div class="field">
-          <label class="lbl" for="dia-liberacao-data">Liberação / saída</label>
-          <div class="field-grid" style="gap:6px;margin-bottom:0">
-            <input type="date" id="dia-liberacao-data">
-            <input type="time" id="dia-liberacao-hora">
-          </div>
+          <label class="lbl" for="dia-chegada-hora">Hora chegada</label>
+          <input type="time" id="dia-chegada-hora">
+        </div>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label class="lbl" for="dia-liberacao-data">Data liberação</label>
+          <input type="date" id="dia-liberacao-data">
+        </div>
+        <div class="field">
+          <label class="lbl" for="dia-liberacao-hora">Hora liberação</label>
+          <input type="time" id="dia-liberacao-hora">
         </div>
       </div>
       <div class="field">
