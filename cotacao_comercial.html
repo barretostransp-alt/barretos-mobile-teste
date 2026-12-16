@@ -3185,7 +3185,7 @@ async function gerarPDF(){
 
   const date=now.toLocaleDateString('pt-BR').replace(/\//g,'-');
   const numSuffix=quoteNum?'-cot'+String(quoteNum).padStart(4,'0'):'';
-  doc.save('cotacao-frete'+numSuffix+'-'+date+'.pdf');
+  doc.save((isDia?'informativo-de-diaria':'cotacao-frete')+numSuffix+'-'+date+'.pdf');
  }catch(err){
   // Antes, qualquer erro inesperado aqui dentro (form incompleto, elemento
   // faltando etc.) fazia o botão "não fazer nada" silenciosamente — o
