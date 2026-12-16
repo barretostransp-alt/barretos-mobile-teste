@@ -1262,7 +1262,7 @@ body.tema-claro .section-title,body.tema-claro .tab-label{color:#111827!importan
       <label class="lbl" for="cnpj-tomador">CNPJ Tomador</label>
       <input type="text" id="cnpj-tomador" placeholder="00.000.000/0000-00" maxlength="18">
     </div>
-    <div class="field">
+    <div class="field" id="campo-faturamento-ddl">
       <label class="lbl" for="faturamento">Faturamento DDL (dias)</label>
       <input type="text" id="faturamento" placeholder="Ex: 30 DDL, 28 DDL..." maxlength="20">
     </div>
@@ -1325,12 +1325,18 @@ body.tema-claro .section-title,body.tema-claro .tab-label{color:#111827!importan
     <div id="sec-dia" style="display:none">
       <div class="field-grid">
         <div class="field">
-          <label class="lbl" for="dia-chegada">Chegada no local</label>
-          <input type="datetime-local" id="dia-chegada">
+          <label class="lbl" for="dia-chegada-data">Chegada no local</label>
+          <div class="field-grid" style="gap:6px;margin-bottom:0">
+            <input type="date" id="dia-chegada-data">
+            <input type="time" id="dia-chegada-hora">
+          </div>
         </div>
         <div class="field">
-          <label class="lbl" for="dia-liberacao">Liberação / saída</label>
-          <input type="datetime-local" id="dia-liberacao">
+          <label class="lbl" for="dia-liberacao-data">Liberação / saída</label>
+          <div class="field-grid" style="gap:6px;margin-bottom:0">
+            <input type="date" id="dia-liberacao-data">
+            <input type="time" id="dia-liberacao-hora">
+          </div>
         </div>
       </div>
       <div class="field">
@@ -1346,7 +1352,7 @@ body.tema-claro .section-title,body.tema-claro .tab-label{color:#111827!importan
       </div>
     </div>
 
-    <div class="field-grid">
+    <div class="field-grid" id="sec-material-nf">
       <div class="field">
         <label class="lbl" for="tipo-material">Tipo de Material</label>
         <input type="text" id="tipo-material" placeholder="Ex: peças automotivas, eletrônicos...">
@@ -1601,10 +1607,12 @@ body.tema-claro .section-title,body.tema-claro .tab-label{color:#111827!importan
     </div>
 
     <!-- Prazo de Entrega -->
+    <div id="sec-prazo">
     <div class="sec-label"><i class="ti ti-clock" style="font-size:12px"></i>Prazo de entrega <span style="color:var(--danger,#E24B4A);margin-left:2px">*</span></div>
     <div class="field">
       <input type="text" id="prazo-dias" placeholder="Ex: 3 dias úteis, 48 horas, até sexta-feira..." oninput="onPrazo()">
       <p id="prazo-error" style="display:none;font-size:11px;color:var(--danger,#E24B4A);margin-top:4px"><i class="ti ti-alert-circle" style="font-size:11px;vertical-align:-1px;margin-right:3px"></i>Prazo de entrega é obrigatório para gerar o PDF.</p>
+    </div>
     </div>
 
     <!-- Observações -->
@@ -2171,6 +2179,23 @@ async function carregarDadosDiaria(){
   }catch(e){ console.error('Falha ao carregar dados da diária', e); }
 }
 function fmtHoras(h){ return fmtN(h,2)+'h'; }
+// Chegada/liberação da diária usam data e hora em campos separados (igual
+// à aba Calendário) em vez do <input type="datetime-local"> nativo — essas
+// duas funções convertem pra/de uma string única "YYYY-MM-DDTHH:MM" pro
+// resto do código (cálculo, PDF, histórico) continuar igual.
+function getDiaDT(prefix){
+  const d=document.getElementById(prefix+'-data')?.value||'';
+  if(!d) return '';
+  const h=document.getElementById(prefix+'-hora')?.value||'00:00';
+  return d+'T'+h;
+}
+function setDiaDT(prefix,val){
+  const de=document.getElementById(prefix+'-data'),he=document.getElementById(prefix+'-hora');
+  if(!val){ if(de)de.value=''; if(he)he.value=''; return; }
+  const [d,h]=String(val).split('T');
+  if(de)de.value=d||'';
+  if(he)he.value=(h||'').slice(0,5);
+}
 function calcDiaria(){
   const ra=document.getElementById('result-area');
   const vkey=document.getElementById('eixos').value,veic=capVeic[vkey]||capVeic['carreta4'];
@@ -2187,7 +2212,7 @@ function calcDiaria(){
     document.getElementById('btn-pdf').classList.remove('visible');
     return;
   }
-  const chegadaStr=document.getElementById('dia-chegada').value,liberacaoStr=document.getElementById('dia-liberacao').value;
+  const chegadaStr=getDiaDT('dia-chegada'),liberacaoStr=getDiaDT('dia-liberacao');
   if(!chegadaStr||!liberacaoStr){
     ra.innerHTML='<div class="result-card"><div style="padding:18px 4px;text-align:center"><i class="ti ti-clock" style="font-size:36px;color:var(--text-muted);display:block;margin-bottom:8px"></i><span style="font-size:12px;color:var(--text-muted)">Informe a chegada e a liberação do veículo para calcular a diária.</span></div></div>';
     document.getElementById('btn-pdf').classList.remove('visible');
@@ -2485,7 +2510,7 @@ function updateCapacidades(){const vk=document.getElementById('eixos').value,c=c
 function addCubRow(){const id='r'+rowId++;cubRows.push(id);const tr=document.createElement('tr');tr.id='row-'+id;tr.innerHTML=`<td><input type="number" id="qtd-${id}" value="1" min="1" step="1" style="text-align:center" oninput="recalcCubagem()"></td><td><input type="number" id="alt-${id}" value="0.50" min="0.001" step="0.001" oninput="recalcCubagem()"></td><td><input type="number" id="lar-${id}" value="0.40" min="0.001" step="0.001" oninput="recalcCubagem()"></td><td><input type="number" id="pro-${id}" value="0.30" min="0.001" step="0.001" oninput="recalcCubagem()"></td><td class="out" id="m3-${id}">0,0600</td><td class="out" id="kg-${id}">18,00</td><td><button class="btn-del" onclick="delCubRow('${id}')"><i class="ti ti-x" style="font-size:13px"></i></button></td>`;document.getElementById('cub-body').appendChild(tr);recalcCubagem();}
 function delCubRow(id){cubRows=cubRows.filter(r=>r!==id);const el=document.getElementById('row-'+id);if(el)el.remove();recalcCubagem();}
 function recalcCubagem(){let tM3=0,tKg=0;for(const id of cubRows){const q=parseFloat(document.getElementById('qtd-'+id)?.value)||0,a=parseFloat(document.getElementById('alt-'+id)?.value)||0,l=parseFloat(document.getElementById('lar-'+id)?.value)||0,p=parseFloat(document.getElementById('pro-'+id)?.value)||0,m3=q*a*l*p,kg=m3*300;tM3+=m3;tKg+=kg;const me=document.getElementById('m3-'+id),ke=document.getElementById('kg-'+id);if(me)me.textContent=fmtN(m3,4);if(ke)ke.textContent=fmtN(kg,2);}document.getElementById('cub-total-m3').textContent=fmtN(tM3,4);document.getElementById('cub-total-kg').textContent=fmtN(tKg,2);const pR=parseFloat(document.getElementById('peso-real')?.value)||0,pC=tKg,pConsid=Math.max(pR,pC);document.getElementById('disp-peso-cubado').textContent=fmtN(pC,2)+' kg';const dc=document.getElementById('disp-peso-consid'),ic=document.getElementById('info-peso-consid');if(pR>=pC){dc.textContent=fmtN(pConsid,2)+' kg';dc.style.color='var(--blue-accent)';ic.innerHTML='<i class="ti ti-weight" style="vertical-align:-2px;margin-right:3px;color:var(--blue-accent)"></i>Critério: <strong>peso real</strong>';}else{dc.textContent=fmtN(pConsid,2)+' kg';dc.style.color='var(--green-accent)';ic.innerHTML='<i class="ti ti-cube" style="vertical-align:-2px;margin-right:3px;color:var(--green-accent)"></i>Critério: <strong>peso cubado</strong>';}calc();}
-function setModo(m){modo=m;document.getElementById('btn-ded').classList.toggle('active',m==='dedicado');document.getElementById('btn-fra').classList.toggle('active',m==='fracionado');const btnDia=document.getElementById('btn-dia');if(btnDia)btnDia.classList.toggle('active',m==='diaria');const isFrac=m==='fracionado',isDia=m==='diaria';['sec-cubagem','sec-frac','frac-desc','sec-val-km'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=isFrac?'block':'none';});const rvw=document.getElementById('frac-regras-veiculos-wrap');if(rvw)rvw.style.display=(isFrac&&ehGestor())?'block':'none';const dvw=document.getElementById('dia-regras-veiculos-wrap');if(dvw)dvw.style.display=(isDia&&ehGestor())?'block':'none';const secDia=document.getElementById('sec-dia');if(secDia)secDia.style.display=isDia?'block':'none';const secTC=document.getElementById('sec-tabela-carga');if(secTC)secTC.style.display=isDia?'none':'';const secRota=document.getElementById('sec-rota');if(secRota)secRota.style.display=isDia?'none':'';const campoKm=document.getElementById('campo-km');if(campoKm)campoKm.style.display=isDia?'none':'';document.getElementById('lbl-viagens').textContent=isFrac?'Nº embarques':(isDia?'Nº veículos':'Nº viagens');if(isFrac){if(!EIXOS_DEDICADO_HTML)EIXOS_DEDICADO_HTML=document.getElementById('eixos').innerHTML;popularEixosFracionado();updateCapacidades();}else if(EIXOS_DEDICADO_HTML){document.getElementById('eixos').innerHTML=EIXOS_DEDICADO_HTML;document.getElementById('eixos').value='carreta4';updateCapacidades();}if(isDia)carregarDadosDiaria().then(()=>{if(modo==='diaria')calc();});calc();}
+function setModo(m){modo=m;document.getElementById('btn-ded').classList.toggle('active',m==='dedicado');document.getElementById('btn-fra').classList.toggle('active',m==='fracionado');const btnDia=document.getElementById('btn-dia');if(btnDia)btnDia.classList.toggle('active',m==='diaria');const isFrac=m==='fracionado',isDia=m==='diaria';['sec-cubagem','sec-frac','frac-desc','sec-val-km'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=isFrac?'block':'none';});const rvw=document.getElementById('frac-regras-veiculos-wrap');if(rvw)rvw.style.display=(isFrac&&ehGestor())?'block':'none';const dvw=document.getElementById('dia-regras-veiculos-wrap');if(dvw)dvw.style.display=(isDia&&ehGestor())?'block':'none';const secDia=document.getElementById('sec-dia');if(secDia)secDia.style.display=isDia?'block':'none';const secTC=document.getElementById('sec-tabela-carga');if(secTC)secTC.style.display=isDia?'none':'';const secRota=document.getElementById('sec-rota');if(secRota)secRota.style.display=isDia?'none':'';const campoKm=document.getElementById('campo-km');if(campoKm)campoKm.style.display=isDia?'none':'';const campoFat=document.getElementById('campo-faturamento-ddl');if(campoFat)campoFat.style.display=isDia?'none':'';const secMatNf=document.getElementById('sec-material-nf');if(secMatNf)secMatNf.style.display=isDia?'none':'';const secPrazo=document.getElementById('sec-prazo');if(secPrazo)secPrazo.style.display=isDia?'none':'';document.getElementById('lbl-viagens').textContent=isFrac?'Nº embarques':(isDia?'Nº veículos':'Nº viagens');if(isFrac){if(!EIXOS_DEDICADO_HTML)EIXOS_DEDICADO_HTML=document.getElementById('eixos').innerHTML;popularEixosFracionado();updateCapacidades();}else if(EIXOS_DEDICADO_HTML){document.getElementById('eixos').innerHTML=EIXOS_DEDICADO_HTML;document.getElementById('eixos').value='carreta4';updateCapacidades();}if(isDia)carregarDadosDiaria().then(()=>{if(modo==='diaria')calc();});calc();}
 function row(label,val,icon,iconColor){return `<div class="result-row"><span class="result-row-label">${icon?`<i class="ti ${icon}" style="font-size:13px;color:${iconColor||'var(--text-muted)'}"></i>`:''}${label}</span><span class="result-row-val">${val}</span></div>`;}
 function calc(){
   if(modo==='diaria'){calcDiaria();return;}
@@ -2842,7 +2867,7 @@ async function gerarPDF(){
  try{
   if(typeof window.jspdf==='undefined'){alert('Biblioteca PDF não carregada. Verifique sua conexão.');return;}
   const prazo = getPrazo();
-  if(!prazo){
+  if(modo!=='diaria' && !prazo){
     document.getElementById('prazo-error').style.display='block';
     document.getElementById('prazo-dias').focus();
     document.getElementById('prazo-dias').scrollIntoView({behavior:'smooth',block:'center'});
@@ -2984,7 +3009,7 @@ async function gerarPDF(){
     y=drawRow('Distância',km+' km',y,true);
     y=drawRow(isFrac?'Número de embarques':'Número de viagens',String(viagens),y,false);
   } else {
-    const diaChegada=document.getElementById('dia-chegada').value,diaLiberacao=document.getElementById('dia-liberacao').value;
+    const diaChegada=getDiaDT('dia-chegada'),diaLiberacao=getDiaDT('dia-liberacao');
     const diaLocal=document.getElementById('dia-local')?.value||'';
     const fmtDtBR=(s)=>s?new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
     y=drawRow('Veículo',veiculo,y,false);
@@ -2993,7 +3018,7 @@ async function gerarPDF(){
     if(diaLiberacao) y=drawRow('Liberação / saída',fmtDtBR(diaLiberacao),y,true);
     y=drawRow('Número de veículos',String(viagens),y,false);
   }
-  y=drawRow('Prazo de entrega',prazo,y,true);
+  if(!isDia) y=drawRow('Prazo de entrega',prazo,y,true);
   y+=6;
 
   /* ── CUBAGEM DA CARGA (só fracionado, se houver volumes) ── */
@@ -3126,7 +3151,7 @@ async function gerarPDF(){
   if(btnErro){ btnErro.innerHTML = '<i class="ti ti-file-download" style="font-size:15px"></i> Baixar Cotação PDF'; btnErro.style.pointerEvents = ''; }
  }
 }
-['tabela','carga','km','viagens','margem-tipo','margem-val','cap-peso','cap-vol','peso-real','val-km','dia-chegada','dia-liberacao','dia-local'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',()=>{if(id==='peso-real')recalcCubagem();else{calc();showBtnPDF();}});el.addEventListener('change',()=>{if(id==='peso-real')recalcCubagem();else{calc();showBtnPDF();}});}});
+['tabela','carga','km','viagens','margem-tipo','margem-val','cap-peso','cap-vol','peso-real','val-km','dia-chegada-data','dia-chegada-hora','dia-liberacao-data','dia-liberacao-hora','dia-local'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',()=>{if(id==='peso-real')recalcCubagem();else{calc();showBtnPDF();}});el.addEventListener('change',()=>{if(id==='peso-real')recalcCubagem();else{calc();showBtnPDF();}});}});
 /* ============================================================
    VENDEDORES
    ============================================================ */
@@ -4837,8 +4862,8 @@ function coletarCamposCotacao() {
     capVol:              document.getElementById('cap-vol')?.value||'',
     fracPaletes:         document.getElementById('frac-paletes')?.value||'',
     fracComprimento:     document.getElementById('frac-comprimento')?.value||'',
-    diaChegada:          document.getElementById('dia-chegada')?.value||'',
-    diaLiberacao:        document.getElementById('dia-liberacao')?.value||'',
+    diaChegada:          getDiaDT('dia-chegada'),
+    diaLiberacao:        getDiaDT('dia-liberacao'),
     diaLocal:            document.getElementById('dia-local')?.value||'',
     margemTipo:          document.getElementById('margem-tipo')?.value||'',
     margemVal:           document.getElementById('margem-val')?.value||'',
@@ -5393,8 +5418,8 @@ async function loadRefazer() {
     setVal('cap-vol',      row['CapVol']);
     setVal('frac-paletes',      row['FracPaletes']);
     setVal('frac-comprimento',  row['FracComprimento']);
-    setVal('dia-chegada',   row['DiaChegada']);
-    setVal('dia-liberacao', row['DiaLiberacao']);
+    setDiaDT('dia-chegada',   row['DiaChegada']);
+    setDiaDT('dia-liberacao', row['DiaLiberacao']);
     setVal('dia-local',     row['DiaLocal']);
     setVal('margem-tipo',  row['MargemTipo']);
     setVal('margem-val',   row['MargemVal']);
