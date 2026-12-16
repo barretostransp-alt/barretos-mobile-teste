@@ -2989,7 +2989,7 @@ async function gerarPDF(){
 
   /* Título + número no rodapé do cabeçalho */
   doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(255,255,255);
-  doc.text('COTAÇÃO DE FRETE',15,29.5);
+  doc.text(modo==='diaria'?'INFORMATIVO DE DIÁRIA':'COTAÇÃO DE FRETE',15,29.5);
   if(quoteNum){
     doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...gold);
     doc.text('Nº '+String(quoteNum).padStart(4,'0'),210-15,29.5,{align:'right'});
