@@ -753,10 +753,10 @@ async function selecionarConversa(id) {
   document.getElementById('chat-sub').innerHTML = e(conversaAtual.telefone) + cardParteSub + (encerrada ? ' · Encerrada' : '');
   document.getElementById('menu-checklist').style.display = conversaAtual.card ? '' : 'none';
   document.getElementById('menu-finalizar-conversa').style.display = encerrada ? 'none' : '';
-  document.getElementById('menu-pedir-rota').style.display = encerrada ? 'none' : '';
-  document.getElementById('menu-cobrar-rota').style.display = encerrada ? 'none' : '';
-  document.getElementById('chat-input-texto').disabled = encerrada;
-  document.getElementById('btn-anexar-arquivo').disabled = encerrada;
+  document.getElementById('menu-pedir-rota').style.display = '';
+  document.getElementById('menu-cobrar-rota').style.display = '';
+  document.getElementById('chat-input-texto').disabled = false;
+  document.getElementById('btn-anexar-arquivo').disabled = false;
   renderEtiquetaSelect();
   renderListaConversas();
   var r = await apiFetch(API_WA + '/conversas/' + id + '/mensagens');
